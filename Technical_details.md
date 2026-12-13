@@ -21,7 +21,7 @@ The positions are stored on the heap for the duration of the search. `max_vein_b
 
 ## What happens when a block is broken
 
-The event handler returns early if vein mining is disabled, the event has no player, or the block is not in the configured list. It then searches for the connected blocks.
+The event handler returns early if vein mining is disabled, the event was cancelled or has no player, or the block is not in the configured list. It then searches for the connected blocks.
 
 The block that triggered the event is left to normal Minecraft mining. For each other block, the plugin:
 
@@ -63,12 +63,19 @@ Use `/pveinminer reload` to read the config file again. The command requires the
 
 ## Build
 
-The build script expects the Pumpkin API checkout to contain `include/pumpkin_api.h` and `lib/libpumpkin-api.a`. By default it looks for a `pumpkin-api` folder inside the project. To use another checkout, set `PUMPKIN_API_DIR`.
+PVeinMiner targets Pumpkin 0.3.0+26.4-26.70 and its `pumpkin:plugin@0.2.0` interface.
+Use the C++ bindings from [pumpkin-api-c at ccdecd4](https://github.com/Pumpkin-MC/pumpkin-api-c/tree/ccdecd4690730e107417bc408f9b16543d3574ce) and put [WASI SDK 34](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-34) on `PATH`. SDK 35 enables cooperative threading that Pumpkin 0.3.0 cannot load.
 
-From the project folder, run:
+Unpack the [C++ API archive](https://github.com/Pumpkin-MC/pumpkin-api-c/releases/tag/CI) as `../pumpkin-api` or set `PUMPKIN_API_DIR` to the directory containing `include/pumpkin_api.hpp` and `lib/libpumpkin-api-cpp.a`. If the CI release has moved on, build the pinned bindings from source with `wit-bindgen` 0.64.1 and GNU Make.
 
 ```sh
-sh src/build.sh
+git clone https://github.com/Pumpkin-MC/pumpkin-api-c ../pumpkin-api-c
+git -C ../pumpkin-api-c checkout ccdecd4690730e107417bc408f9b16543d3574ce
+git -C ../pumpkin-api-c submodule update --init
+make -C ../pumpkin-api-c install
+export PUMPKIN_API_DIR="$PWD/../pumpkin-api-c/install"
 ```
 
-This builds `src/pveinminer.wasm` with `wasm32-wasip2-clang++` as a WASI reactor plugin.
+From the plugin directory, run `sh src/build.sh` to produce the WASIp3 component `src/pveinminer.wasm`. To verify the build, run `wasm-tools validate src/pveinminer.wasm` and inspect the imports with `wasm-tools component wit src/pveinminer.wasm`.
+
+Install the component in Pumpkin's `plugins` directory with `fs.read.data` and `fs.write.data` allowed. Start the server, run `pveinminer reload` and check for `PVeinMiner config reloaded.`. In Survival, use a diamond pickaxe on a diamond ore next to deepslate diamond ore and iron ore. Both diamond blocks should break and the iron ore should remain.

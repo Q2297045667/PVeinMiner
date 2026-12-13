@@ -233,22 +233,19 @@ void Config::add_block(std::string_view block_id, uint32_t experience_min,
     block.experience_max = experience_max;
 }
 
-void Config::load(pumpkin_plugin_context_borrow_context_t context) {
+void Config::load(const pumpkin::plugin::context::Context &context) {
     // Get the plugin data folder and build the config file path.
-    plugin_string_t data_folder{};
-    pumpkin_plugin_context_method_context_get_data_folder(context, &data_folder);
-    if (!data_folder.ptr || data_folder.len == 0 || data_folder.len > 400) {
+    const auto data_folder = context.GetDataFolder();
+    if (data_folder.empty() || data_folder.size() > 400) {
         config_path_[0] = '\0';
-        free(data_folder.ptr);
         reload();
         return;
     }
 
     const int path_length = snprintf(
         config_path_, sizeof(config_path_), "%.*s/config.yml",
-        static_cast<int>(data_folder.len),
-        reinterpret_cast<const char *>(data_folder.ptr));
-    free(data_folder.ptr);
+        static_cast<int>(data_folder.size()),
+        data_folder.data());
     if (path_length <= 0 || static_cast<size_t>(path_length) >= sizeof(config_path_)) {
         config_path_[0] = '\0';
     }
@@ -444,7 +441,7 @@ bool Config::is_block(std::string_view block_id) const {
 }
 
 uint32_t Config::experience_for_block(std::string_view block_id,
-                                      pumpkin_plugin_world_block_pos_t position,
+                                      pumpkin::plugin::common::BlockPos position,
                                       uint64_t world_age,
                                       bool silk_touch) const {
     // Silk Touch suppresses the experience drop.

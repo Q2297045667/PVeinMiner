@@ -7,6 +7,9 @@
 // I hated making this so much
 
 namespace veinminer {
+using pumpkin::plugin::common::BlockPos;
+using pumpkin::plugin::world::World;
+
 namespace {
 
 // Remove the namespace and deepslate prefixes so matching ores share a family.
@@ -41,27 +44,20 @@ std::string_view ore_family_name(std::string_view block_name) {
 }
 
 // Check if 2 coords are in the same position
-bool same_position(pumpkin_plugin_world_block_pos_t first,
-                   pumpkin_plugin_world_block_pos_t second) {
+bool same_position(BlockPos first, BlockPos second) {
     return first.x == second.x && first.y == second.y && first.z == second.z;
 }
 
 // Check if a specific block in a specific dimension is air.
-bool is_air_at(pumpkin_plugin_world_borrow_world_t world,
-               pumpkin_plugin_world_block_pos_t position) {
-    // Release the block value returned by the world API.
-    pumpkin_plugin_world_block_t block{};
-    pumpkin_plugin_world_method_world_get_block(world, &position, &block);
-    const bool result = block.is_air;
-    pumpkin_plugin_world_block_free(&block);
-    return result;
+bool is_air_at(const World &world, BlockPos position) {
+    return world.GetBlock(position).is_air;
 }
 /*
     If a diagonal block is connected to our vein by air, then it counts as part of the vein.
     This is so hidden blocks aren't mined, but diagonal veins still are!
 */ 
-bool has_air_bridge(pumpkin_plugin_world_borrow_world_t world,
-                    pumpkin_plugin_world_block_pos_t from,
+bool has_air_bridge(const World &world,
+                    BlockPos from,
                     int32_t dx, int32_t dy, int32_t dz) {
     if (dx != 0 && is_air_at(world, {from.x + dx, from.y, from.z})) {
         return true;
@@ -75,24 +71,18 @@ bool has_air_bridge(pumpkin_plugin_world_borrow_world_t world,
     return false;
 }
 
-// Check if the block is the same ore
-// deepslate diamond ore and diamond are still the same family and not completely diffirent veins
-bool is_matching_ore(pumpkin_plugin_world_borrow_world_t world,
-                     pumpkin_plugin_world_block_pos_t position,
+// Regular and deepslate variants belong to the same ore family.
+bool is_matching_ore(const World &world,
+                     BlockPos position,
                      std::string_view expected_family) {
-    pumpkin_plugin_world_block_t block{};
-    pumpkin_plugin_world_method_world_get_block(world, &position, &block);
-    const char *name = reinterpret_cast<const char *>(block.name.ptr);
-    const std::string_view block_name(name ? name : "", block.name.len);
-    const bool matches = name && config.is_block(block_name) &&
-        ore_family_name(block_name) == expected_family;
-    pumpkin_plugin_world_block_free(&block);
-    return matches;
+    const auto block = world.GetBlock(position);
+    const auto name = block.name.get_view();
+    return config.is_block(name) && ore_family_name(name) == expected_family;
 }
 
-bool try_add_neighbor(pumpkin_plugin_world_borrow_world_t world,
+bool try_add_neighbor(const World &world,
                       Vein &vein,
-                      pumpkin_plugin_world_block_pos_t origin,
+                      BlockPos origin,
                       int32_t dx, int32_t dy, int32_t dz,
                       std::string_view expected_family) {
     // Count changed axes to distinguish adjacent blocks from diagonal blocks.
@@ -104,7 +94,7 @@ bool try_add_neighbor(pumpkin_plugin_world_borrow_world_t world,
         return false;
     }
 
-    const pumpkin_plugin_world_block_pos_t neighbor{
+    const BlockPos neighbor{
         origin.x + dx, origin.y + dy, origin.z + dz};
     // Skip positions that have already been added to the vein.
     const auto end = vein.positions + vein.size;
@@ -127,8 +117,8 @@ bool try_add_neighbor(pumpkin_plugin_world_borrow_world_t world,
 
 }
 
-bool find_vein(pumpkin_plugin_world_borrow_world_t world,
-               pumpkin_plugin_world_block_pos_t start,
+bool find_vein(const World &world,
+               BlockPos start,
                std::string_view block_name,
                size_t max_blocks,
                Vein &vein) {
@@ -138,7 +128,7 @@ bool find_vein(pumpkin_plugin_world_borrow_world_t world,
         vein.capacity = 0;
         return false;
     }
-    vein.positions = static_cast<pumpkin_plugin_world_block_pos_t *>(
+    vein.positions = static_cast<BlockPos *>(
         malloc(vein.capacity * sizeof(*vein.positions)));
     if (!vein.positions) {
         vein.capacity = 0;

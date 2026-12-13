@@ -1,11 +1,11 @@
 #ifndef VEINMINER_HPP
 #define VEINMINER_HPP
 
-#include "pumpkin_api.h"
+#include "pumpkin_api.hpp"
 
 namespace veinminer {
-// Handle a block-break event and mine the rest of its connected vein.
-void on_block_break(plugin_own_server_instance_t server, plugin_event_t *event);
+wit::Task<void> on_block_break(pumpkin::plugin::server::Server server,
+                               const pumpkin::plugin::event::Event &event);
 }
 
 #endif

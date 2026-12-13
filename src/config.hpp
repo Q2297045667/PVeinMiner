@@ -1,7 +1,7 @@
 #ifndef VEINMINER_CONFIG_HPP
 #define VEINMINER_CONFIG_HPP
 
-#include "pumpkin_api.h"
+#include "pumpkin_api.hpp"
 #include <array>
 #include <string_view>
 
@@ -19,14 +19,14 @@ public:
     static constexpr size_t max_block_entries = 64;
 
     // Resolve the config path from the plugin context and load the file.
-    void load(pumpkin_plugin_context_borrow_context_t context);
+    void load(const pumpkin::plugin::context::Context &context);
     bool reload();
     bool enabled() const;
     bool debug() const;
     size_t max_vein_blocks() const;
     bool is_block(std::string_view block_id) const;
     uint32_t experience_for_block(std::string_view block_id,
-                                  pumpkin_plugin_world_block_pos_t position,
+                                  pumpkin::plugin::common::BlockPos position,
                                   uint64_t world_age,
                                   bool silk_touch) const;
 

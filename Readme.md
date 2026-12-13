@@ -56,7 +56,7 @@ Contributions are welcome! Feel free to submit pull requests or open issues to r
 
 ## Technical details
 
-If you're intrested in the technical details of this mod, Check out [Technical_details.md](./Technical_details.md)
+See [Technical details](./Technical_details.md) for Pumpkin API 0.2.0 build and test instructions.
 
 ---------
 
