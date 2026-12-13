@@ -1,0 +1,23 @@
+{
+  "command.description": "PVeinMiner 命令",
+  "permission.reload.description": "重载 PVeinMiner 配置和翻译",
+  "command.reload.success": "PVeinMiner 配置和翻译已重载。",
+  "command.reload.config_failed": "PVeinMiner 配置重载失败。",
+  "command.reload.language_failed": "PVeinMiner 翻译重载失败，请查看服务器日志。",
+  "log.loaded": "插件已加载。",
+  "log.permission_failed": "无法注册重载权限。",
+  "log.language_failed": "无法从 {path} 加载翻译，继续使用原有翻译。",
+  "log.config.create_failed": "无法在 {path} 创建配置文件。",
+  "log.config.update_failed": "无法更新配置文件 {path}。",
+  "log.config.path_unavailable": "配置路径不可用，使用默认配置。",
+  "log.config.invalid_block": "方块 {block} 的经验值上下限无效，已忽略该配置。",
+  "log.config.invalid_legacy_ore": "已忽略无效的旧版矿石配置。",
+  "log.config.invalid_boolean": "配置项 {key} 的布尔值无效。",
+  "log.config.invalid_language": "语言配置无效，使用 en_us。",
+  "log.config.invalid_limit": "max_vein_blocks 配置无效，保留原值。",
+  "log.config.invalid_key": "已忽略无效的方块配置键。",
+  "log.config.summary": "启用连锁采集：{enabled}，方块条目数：{count}，最大连锁方块数：{max}",
+  "log.vein.size": "在相连的矿脉中找到 {count} 个方块。",
+  "log.vein.tool_failed": "无法读取手持工具或世界维度，保留矿脉中的其他方块。",
+  "log.vein.allocation_failed": "无法为矿脉搜索分配内存。"
+}

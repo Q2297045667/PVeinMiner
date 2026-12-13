@@ -1,4 +1,5 @@
 #include "config.hpp"
+#include "i18n.hpp"
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -163,13 +164,14 @@ static bool write_default_config(const char *path) {
     // Create a config file with the default settings and ore list.
     FILE *file = fopen(path, "w");
     if (!file) {
-        printf("[VeinMiner] Could not create config file at %s\n", path);
+        i18n::log(stderr, "log.config.create_failed", {{"path", path}});
         return false;
     }
 
     fputs("# Set enabled to false to disable vein mining.\n"
           "enabled: true\n"
           "debug: false\n"
+          "language: en_us\n"
           "max_vein_blocks: 128\n"
           "\n"
           "blocks:\n", file);
@@ -188,14 +190,14 @@ static void write_config(const char *path, bool enabled, bool debug,
                          size_t block_count) {
     FILE *file = fopen(path, "w");
     if (!file) {
-        fprintf(stderr, "[VeinMiner] Could not update config file at %s\n", path);
+        i18n::log(stderr, "log.config.update_failed", {{"path", path}});
         return;
     }
 
     // Write the global settings first, followed by each configured block.
-    fprintf(file, "enabled: %s\ndebug: %s\nmax_vein_blocks: %zu\n\n",
+    fprintf(file, "enabled: %s\ndebug: %s\nlanguage: %s\nmax_vein_blocks: %zu\n\n",
             enabled ? "true" : "false", debug ? "true" : "false",
-            max_vein_blocks);
+            i18n::server_locale().c_str(), max_vein_blocks);
     fputs("blocks:\n", file);
     for (size_t index = 0; index < block_count; ++index) {
         fprintf(file, "  \"%s\":\n    min: %u\n    max: %u\n",
@@ -233,9 +235,7 @@ void Config::add_block(std::string_view block_id, uint32_t experience_min,
     block.experience_max = experience_max;
 }
 
-void Config::load(const pumpkin::plugin::context::Context &context) {
-    // Get the plugin data folder and build the config file path.
-    const auto data_folder = context.GetDataFolder();
+void Config::load(std::string_view data_folder) {
     if (data_folder.empty() || data_folder.size() > 400) {
         config_path_[0] = '\0';
         reload();
@@ -256,6 +256,7 @@ bool Config::reload() {
     // Reset to defaults before applying values from the config file.
     enabled_ = true;
     debug_ = false;
+    i18n::set_server_locale(i18n::default_locale);
     max_vein_blocks_ = 128;
     block_count_ = 0;
     for (const auto &block : default_blocks) {
@@ -263,7 +264,7 @@ bool Config::reload() {
     }
 
     if (config_path_[0] == '\0') {
-        fprintf(stderr, "[VeinMiner] Config path is unavailable; using defaults\n");
+        i18n::log(stderr, "log.config.path_unavailable");
         return false;
     }
 
@@ -290,8 +291,7 @@ bool Config::reload() {
             add_block(current_block.block_id, current_block.experience_min,
                       current_block.experience_max);
         } else {
-            fprintf(stderr, "[VeinMiner] Ignoring block config without valid min/max: %s\n",
-                    current_block.block_id);
+            i18n::log(stderr, "log.config.invalid_block", {{"block", current_block.block_id}});
         }
         pending_block = false;
     };
@@ -320,7 +320,7 @@ bool Config::reload() {
             if (strncmp(entry, "ore=", 4) == 0) {
                 BlockConfig block{};
                 if (!parse_legacy_ore_entry(entry, block)) {
-                    fprintf(stderr, "[VeinMiner] Ignoring invalid legacy ore entry\n");
+                    i18n::log(stderr, "log.config.invalid_legacy_ore");
                     continue;
                 }
                 if (!saw_custom_blocks) {
@@ -347,7 +347,7 @@ bool Config::reload() {
                 } else if (strcmp(value, "false") == 0) {
                     parsed_value = false;
                 } else {
-                    fprintf(stderr, "[VeinMiner] Invalid boolean config value for %s\n", key);
+                    i18n::log(stderr, "log.config.invalid_boolean", {{"key", key}});
                     continue;
                 }
                 if (strcmp(key, "enabled") == 0) {
@@ -355,13 +355,16 @@ bool Config::reload() {
                 } else {
                     debug_ = parsed_value;
                 }
+            } else if (strcmp(key, "language") == 0) {
+                if (!i18n::set_server_locale(value)) {
+                    i18n::log(stderr, "log.config.invalid_language");
+                }
             } else if (strcmp(key, "max_vein_blocks") == 0) {
                 size_t parsed_value;
                 if (parse_vein_limit(value, parsed_value)) {
                     max_vein_blocks_ = parsed_value;
                 } else {
-                    fprintf(stderr,
-                            "[VeinMiner] Invalid max_vein_blocks config value; using previous value\n");
+                    i18n::log(stderr, "log.config.invalid_limit");
                 }
             }
             continue;
@@ -375,7 +378,7 @@ bool Config::reload() {
             commit_block();
             BlockConfig next_block{};
             if (!parse_block_key(entry, next_block)) {
-                fprintf(stderr, "[VeinMiner] Ignoring invalid blocks mapping key\n");
+                i18n::log(stderr, "log.config.invalid_key");
                 continue;
             }
             if (!saw_custom_blocks) {
@@ -410,10 +413,10 @@ bool Config::reload() {
                      blocks_.data(), block_count_);
     }
     if (debug_) {
-        printf("[VeinMiner] Config enabled: %s, block entries: %u, max vein: %zu\n",
-               enabled_ ? "true" : "false",
-               static_cast<unsigned int>(block_count_),
-               max_vein_blocks_);
+        i18n::log(stdout, "log.config.summary",
+                  {{"enabled", enabled_ ? "true" : "false"},
+                   {"count", std::to_string(block_count_)},
+                   {"max", std::to_string(max_vein_blocks_)}});
     }
     return true;
 }

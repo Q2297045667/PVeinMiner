@@ -1,0 +1,23 @@
+{
+  "command.description": "PVeinMiner commands",
+  "permission.reload.description": "Reload PVeinMiner configuration and translations",
+  "command.reload.success": "PVeinMiner config and translations reloaded.",
+  "command.reload.config_failed": "PVeinMiner config reload failed.",
+  "command.reload.language_failed": "Could not reload PVeinMiner translations. Check the server log.",
+  "log.loaded": "loaded!",
+  "log.permission_failed": "Could not register reload permission",
+  "log.language_failed": "Could not load translations from {path}. Keeping previous translations.",
+  "log.config.create_failed": "Could not create config file at {path}",
+  "log.config.update_failed": "Could not update config file at {path}",
+  "log.config.path_unavailable": "Config path is unavailable. Using defaults.",
+  "log.config.invalid_block": "Ignoring block config without valid min/max: {block}",
+  "log.config.invalid_legacy_ore": "Ignoring invalid legacy ore entry",
+  "log.config.invalid_boolean": "Invalid boolean config value for {key}",
+  "log.config.invalid_language": "Invalid language setting. Using en_us.",
+  "log.config.invalid_limit": "Invalid max_vein_blocks config value. Keeping previous value.",
+  "log.config.invalid_key": "Ignoring invalid blocks mapping key",
+  "log.config.summary": "Config enabled: {enabled}, block entries: {count}, max vein: {max}",
+  "log.vein.size": "Found {count} block(s) in the connected ore vein",
+  "log.vein.tool_failed": "Could not read held tool or world dimension. Leaving vein blocks intact.",
+  "log.vein.allocation_failed": "Could not allocate vein search storage"
+}

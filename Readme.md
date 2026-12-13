@@ -24,6 +24,7 @@ A Veinminer addon inspired by [Miraculixx's Veinminer](https://modrinth.com/data
 # Set enabled to false to disable vein mining.
 enabled: true
 debug: false
+language: en_us
 max_vein_blocks: 128
 
 blocks:
@@ -49,6 +50,25 @@ Append to the end of the file:
     min: 0 # Minimum xp to drop
     max: 0 # Maximum xp to drop
 ```
+
+## Translations
+
+At startup PVeinMiner creates missing [English](Assets/lang/en_us.json) and [Simplified Chinese](Assets/lang/zh_cn.json) files in `plugins/data/pveinminer/lang/`. It leaves existing files untouched.
+
+Players receive command replies in their current Minecraft language. Set `language: zh_cn` in `config.yml` to use Chinese for console replies and logs. The default is `en_us`. Command and permission descriptions use the server language at startup and require a restart to change.
+
+To add a language, put a UTF-8 JSON file in `lang/` and run `/pveinminer reload`. A file can translate just a few messages. For example, `fr.json` can contain this entry.
+
+```json
+{
+  "command.reload.success": "Configuration et traductions de PVeinMiner rechargées."
+}
+```
+
+- Use a flat object with unique, case-sensitive keys and string values. Keep placeholders such as `{count}` and `{max}` in translated logs.
+- Each key falls back independently. A player using `fr-CA` tries `fr_ca.json`, `fr.json`, `en_us.json`, then built-in English. Missing or empty values use the next match.
+- Locale names ignore case and treat `-` and `_` alike. Use only one file per locale.
+- Reload picks up additions, edits and deletions. If any file cannot be loaded, the log names the file and the previous translations stay active. The configuration still reloads. Missing bundled files are recreated only at startup.
 
 ## Contributing
 

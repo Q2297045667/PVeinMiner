@@ -1,38 +1,52 @@
 #include "pumpkin_api.hpp"
 #include "config.hpp"
+#include "i18n.hpp"
 #include "veinminer.hpp"
 #include <stdio.h>
 #include <utility>
 
 namespace api = pumpkin::plugin;
+namespace i18n = veinminer::i18n;
 
 static wit::Task<std::expected<int32_t, api::command::CommandError>>
 reload_config_command(api::command::CommandSender sender, api::server::Server,
                       api::command::ConsumedArgs) {
-    if (veinminer::config.reload()) {
-        sender.SendSystemMessage(api::text::TextComponent::Text("PVeinMiner config reloaded."));
-        co_return 1;
+    const auto player = sender.AsPlayer();
+    const auto locale = player ? player->GetLocale().to_string() : std::string{};
+    const bool languages_loaded = i18n::reload();
+    const bool config_loaded = veinminer::config.reload();
+    if (!languages_loaded) {
+        sender.SendError(api::text::TextComponent::Text(
+            i18n::text("command.reload.language_failed", locale)));
     }
-    sender.SendError(api::text::TextComponent::Text("PVeinMiner config reload failed."));
-    co_return 0;
+    if (!config_loaded) {
+        sender.SendError(api::text::TextComponent::Text(
+            i18n::text("command.reload.config_failed", locale)));
+    }
+    if (!languages_loaded || !config_loaded) {
+        co_return 0;
+    }
+    sender.SendSystemMessage(api::text::TextComponent::Text(
+        i18n::text("command.reload.success", locale)));
+    co_return 1;
 }
 
 static wit::Task<void> register_reload_command(const api::context::Context &context) {
     constexpr std::string_view permission_name = "pveinminer:reload";
     auto permission = context.RegisterPermission({
         .node = wit::string::from_view(permission_name),
-        .description = wit::string::from_view("Reload PVeinMiner configuration"),
+        .description = wit::string::from_view(i18n::text("permission.reload.description")),
         .default_ = {api::permission::PermissionDefault::Op{
             api::permission::PermissionLevel::kTwo}},
         .children = {},
     });
     if (!permission) {
-        fprintf(stderr, "[PVeinMiner] Could not register reload permission\n");
+        i18n::log(stderr, "log.permission_failed");
         co_return;
     }
 
     constexpr std::string_view names[] = {"pveinminer"};
-    api::command::Command command(names, "PVeinMiner commands");
+    api::command::Command command(names, i18n::text("command.description"));
     auto reload_node = api::command::CommandNode::Literal("reload");
     pumpkin::execute_with_handler(reload_node, reload_config_command);
     command.Then(std::move(reload_node));
@@ -52,9 +66,11 @@ pumpkin::Metadata get_meta() {
 }
 
 wit::Task<std::expected<void, wit::string>> on_load(api::context::Context context) {
-    veinminer::config.load(context);
+    const auto folder = context.GetDataFolder();
+    i18n::load(folder.get_view());
+    veinminer::config.load(folder.get_view());
     if (veinminer::config.debug()) {
-        printf("[PVeinMiner] loaded!\n");
+        i18n::log(stdout, "log.loaded");
     }
     co_await register_reload_command(context);
     pumpkin::register_event(context, veinminer::on_block_break,

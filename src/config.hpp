@@ -18,8 +18,7 @@ public:
     // Maximum number of configured block entries.
     static constexpr size_t max_block_entries = 64;
 
-    // Resolve the config path from the plugin context and load the file.
-    void load(const pumpkin::plugin::context::Context &context);
+    void load(std::string_view data_folder);
     bool reload();
     bool enabled() const;
     bool debug() const;

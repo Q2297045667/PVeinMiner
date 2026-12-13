@@ -1,5 +1,6 @@
 #include "veinminer.hpp"
 #include "config.hpp"
+#include "i18n.hpp"
 #include "vein_search.hpp"
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,17 +20,16 @@ struct MiningTool {
     bool silk_touch = false;
 };
 
-void log(const char *message) {
+void log(std::string_view key) {
     // Print plugin messages only when debug mode is enabled.
     if (config.debug()) {
-        printf("[VeinMiner] %s\n", message);
+        i18n::log(stdout, key);
     }
 }
 
 void log_vein_size(size_t block_count) {
     if (config.debug()) {
-        printf("[VeinMiner] Found %zu block(s) in the connected ore vein\n",
-               block_count);
+        i18n::log(stdout, "log.vein.size", {{"count", std::to_string(block_count)}});
     }
 }
 
@@ -150,7 +150,7 @@ wit::Task<void> mine_remaining_vein(const Server &server, const World &world,
     const auto dimension = world.GetDimension().to_string();
     if (dimension.empty() || dimension.size() >= 128 ||
         !(co_await read_mining_tool(player, tool))) {
-        log("Could not read held tool or world dimension; leaving vein blocks intact");
+        log("log.vein.tool_failed");
         co_return;
     }
 
@@ -181,7 +181,7 @@ wit::Task<void> on_block_break(Server server, const api::event::Event &event) {
     Vein vein{};
     if (!find_vein(data->target_world, data->block_pos, data->block.get_view(),
                    config.max_vein_blocks(), vein)) {
-        log("Could not allocate vein search storage");
+        log("log.vein.allocation_failed");
         co_return;
     }
     log_vein_size(vein.size);

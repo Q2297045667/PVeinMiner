@@ -6,6 +6,7 @@ PVeinMiner is a PumpkinMC plugin written in C++. It listens for block-break even
 
 - `src/main.cpp` sets up the plugin, registers the reload command, and listens for block-break events.
 - `src/config.cpp` reads the config file, keeps the block list, and calculates experience drops.
+- `src/i18n.cpp` loads language files and looks up messages. `src/lang_json.cpp` reads flat JSON objects with UTF-8 string values.
 - `src/vein_search.cpp` searches around the block the player broke and returns the connected blocks.
 - `src/veinminer.cpp` reads the held tool, spawns drops and experience, removes the extra blocks, and plays the break effects.
 
@@ -40,6 +41,7 @@ The plugin creates `config.yml` in its data folder the first time it runs. The d
 ```yaml
 enabled: true
 debug: false
+language: en_us
 max_vein_blocks: 128
 
 blocks:
@@ -59,7 +61,9 @@ Experience values are limited to 32767. The config reader supports the settings 
 
 ## Reload command
 
-Use `/pveinminer reload` to read the config file again. The command requires the `pveinminer:reload` permission, which defaults to operator permission level two.
+Use `/pveinminer reload` to read the config file and [translations](Readme.md#translations) again. The command requires the `pveinminer:reload` permission, which defaults to operator permission level two.
+
+The plugin reads language files only at startup and on reload. It replaces the active catalog after all files have parsed successfully. The loader accepts up to 256 files, 64 KiB and 256 messages per file, and 4 MiB in total. A locale name may contain up to 32 ASCII letters, digits, hyphens and underscores, with separators between groups.
 
 ## Build
 
@@ -76,6 +80,16 @@ make -C ../pumpkin-api-c install
 export PUMPKIN_API_DIR="$PWD/../pumpkin-api-c/install"
 ```
 
+The build also requires Python 3.6 or newer. `src/embed_lang.py` checks that the bundled files in `Assets/lang/` have the same keys and placeholders as `en_us.json` and embeds them in the plugin. Server operators only need the Wasm file.
+
 From the plugin directory, run `sh src/build.sh` to produce the WASIp3 component `src/pveinminer.wasm`. To verify the build, run `wasm-tools validate src/pveinminer.wasm` and inspect the imports with `wasm-tools component wit src/pveinminer.wasm`.
 
-Install the component in Pumpkin's `plugins` directory with `fs.read.data` and `fs.write.data` allowed. Start the server, run `pveinminer reload` and check for `PVeinMiner config reloaded.`. In Survival, use a diamond pickaxe on a diamond ore next to deepslate diamond ore and iron ore. Both diamond blocks should break and the iron ore should remain.
+## Testing
+
+Run `sh tests/i18n.sh` with a native C++23 compiler to check JSON parsing, language selection, file updates, error recovery and log formatting. The script uses a temporary directory. The test intentionally rejects malformed JSON, duplicate locales and oversized files.
+
+Install the component in Pumpkin's `plugins` directory with `fs.read.data` and `fs.write.data` allowed. Start the server, run `pveinminer reload` and check for `PVeinMiner config and translations reloaded.`.
+
+As an operator, switch the client language to Simplified Chinese and run `/pveinminer reload`. Check for `PVeinMiner 配置和翻译已重载。`. Edit `command.reload.success` in `zh_cn.json` and run the command again. The new message should appear without reconnecting.
+
+In Survival, use a diamond pickaxe on a diamond ore next to deepslate diamond ore and iron ore. Both diamond blocks should break and the iron ore should remain.
